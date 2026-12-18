@@ -3,6 +3,7 @@
 
 #include "widgets/panel/coloradjustpanel.h"
 
+#include <QFont>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPixmap>

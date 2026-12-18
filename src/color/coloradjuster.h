@@ -4,6 +4,7 @@
 #pragma once
 
 #include <QImage>
+#include <QVector>
 
 //! User adjustable color parameters, each in the range [-100, 100], 0 being
 //! the neutral (identity) value.
