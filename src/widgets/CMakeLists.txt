@@ -1,5 +1,6 @@
 add_subdirectory(panel)
 add_subdirectory(capture)
+add_subdirectory(ocr)
 
 # Required to generate MOC
 target_sources(

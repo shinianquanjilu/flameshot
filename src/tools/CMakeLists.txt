@@ -56,6 +56,9 @@ target_sources(
           text/texttool.cpp
           text/textwidget.cpp)
 target_sources(flameshot PRIVATE undo/undotool.h undo/undotool.cpp)
+target_sources(flameshot PRIVATE eraser/erasertool.h eraser/erasertool.cpp)
+target_sources(flameshot PRIVATE coloradjust/coloradjusttool.h coloradjust/coloradjusttool.cpp)
+target_sources(flameshot PRIVATE ocr/ocrtool.h ocr/ocrtool.cpp)
 
 target_sources(
   flameshot

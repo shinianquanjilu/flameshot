@@ -27,9 +27,15 @@
 #include "widgets/orientablepushbutton.h"
 #include "widgets/panel/sidepanelwidget.h"
 #include "widgets/panel/utilitypanel.h"
+#include "widgets/panel/coloradjustpanel.h"
+#include "widgets/ocr/ocrresultdialog.h"
+#include "ocr/ocrworker.h"
+#include "ocr/ocrdocument.h"
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QImage>
+#include <QThread>
 #include <QDateTime>
 #include <QFontMetrics>
 #include <QMessageBox>
@@ -303,6 +309,10 @@ CaptureWidget::CaptureWidget(const CaptureRequest& req,
 
 CaptureWidget::~CaptureWidget()
 {
+    if (m_ocrThread != nullptr) {
+        m_ocrThread->quit();
+        m_ocrThread->wait();
+    }
 #if defined(Q_OS_MACOS)
     for (QWidget* widget : qApp->topLevelWidgets()) {
         QString className(widget->metaObject()->className());
@@ -456,6 +466,76 @@ void CaptureWidget::startColorGrab()
     if (m_sidePanel) {
         m_sidePanel->startColorGrab();
     }
+}
+
+void CaptureWidget::openColorPanel()
+{
+    if (!m_colorPanel) {
+        m_colorPanel = new ColorAdjustPanel(m_context.origScreenshot, this);
+        connect(m_colorPanel,
+                &ColorAdjustPanel::applyRequested,
+                this,
+                &CaptureWidget::applyColorAdjustment);
+        connect(m_colorPanel, &ColorAdjustPanel::panelClosed, this, [this]() {
+            if (m_colorPanel) {
+                m_colorPanel->hide();
+            }
+        });
+        makeChild(m_colorPanel);
+        // Dock the panel along the right edge of the editor.
+        m_colorPanel->move(width() - m_colorPanel->width(), 0);
+    }
+    m_colorPanel->show();
+    m_colorPanel->raise();
+}
+
+void CaptureWidget::applyColorAdjustment(const QImage& image)
+{
+    if (image.isNull()) {
+        return;
+    }
+    // Color adjustment only replaces the base image; committed annotation
+    // tools are replayed on top so they are preserved.
+    m_context.origScreenshot = QPixmap::fromImage(image);
+    drawToolsData();
+    update();
+}
+
+void CaptureWidget::openOcrDialog()
+{
+    qRegisterMetaType<OcrDocument>("OcrDocument");
+
+    if (!m_ocrDialog) {
+        m_ocrDialog = new OcrResultDialog(this);
+        m_ocrThread = new QThread(this);
+        m_ocrWorker = new OcrWorker();
+        m_ocrWorker->moveToThread(m_ocrThread);
+
+        connect(m_ocrThread, &QThread::finished, m_ocrWorker,
+                &QObject::deleteLater);
+        connect(m_ocrWorker, &OcrWorker::finished, this,
+                [this](const OcrDocument& document) {
+                    if (m_ocrDialog) {
+                        m_ocrDialog->setDocument(document);
+                    }
+                });
+        connect(m_ocrWorker, &OcrWorker::failed, this,
+                [this](const QString& error) {
+                    if (m_ocrDialog) {
+                        m_ocrDialog->setError(error);
+                    }
+                });
+        m_ocrThread->start();
+    }
+
+    m_ocrDialog->setBusy(true);
+    m_ocrDialog->show();
+    m_ocrDialog->raise();
+
+    // Recognize a copy of the current composite; the canvas is not modified.
+    const QImage snapshot = pixmap().toImage();
+    QMetaObject::invokeMethod(
+      m_ocrWorker, "recognize", Qt::QueuedConnection, Q_ARG(QImage, snapshot));
 }
 
 void CaptureWidget::showxywh()
@@ -1493,6 +1573,12 @@ void CaptureWidget::handleToolSignal(CaptureTool::Request r)
             break;
         case CaptureTool::REQ_DECREASE_TOOL_SIZE:
             setToolSize(m_context.toolSize - 1);
+            break;
+        case CaptureTool::REQ_OPEN_COLOR_PANEL:
+            openColorPanel();
+            break;
+        case CaptureTool::REQ_OPEN_OCR_DIALOG:
+            openOcrDialog();
             break;
         case CaptureTool::REQ_COMMIT_CURRENT_TOOL: {
             const bool editingExistingTool =

@@ -19,6 +19,31 @@ find_package(
 )
 endif()
 
+# Offline OCR (Tesseract + Leptonica). When the engine is not installed the
+# build falls back to a disabled OCR that reports "unavailable" at runtime.
+if (ENABLE_OCR)
+    find_package(PkgConfig QUIET)
+    if (PkgConfig_FOUND)
+        pkg_check_modules(TESSERACT tesseract lept)
+    endif()
+    if (NOT TESSERACT_FOUND)
+        find_path(TESSERACT_INCLUDE_DIR tesseract/baseapi.h)
+        find_library(TESSERACT_LIBRARY tesseract)
+        find_library(LEPTONICA_LIBRARY lept)
+        if (TESSERACT_INCLUDE_DIR AND TESSERACT_LIBRARY)
+            set(TESSERACT_INCLUDE_DIRS ${TESSERACT_INCLUDE_DIR})
+            set(TESSERACT_LIBRARIES ${TESSERACT_LIBRARY} ${LEPTONICA_LIBRARY})
+            set(TESSERACT_FOUND TRUE)
+        endif()
+    endif()
+    if (TESSERACT_FOUND)
+        add_compile_definitions(ENABLE_OCR)
+    else()
+        message(WARNING "Tesseract not found; building without OCR support.")
+        set(ENABLE_OCR OFF CACHE BOOL "" FORCE)
+    endif()
+endif()
+
 if (USE_WAYLAND_CLIPBOARD)
     find_package(KF6GuiAddons)
 endif()
@@ -110,6 +135,8 @@ add_subdirectory(cli)
 add_subdirectory(config)
 add_subdirectory(core)
 add_subdirectory(utils)
+add_subdirectory(color)
+add_subdirectory(ocr)
 add_subdirectory(widgets)
 add_subdirectory(tools)
 
@@ -189,6 +216,11 @@ target_link_libraries(
         Qt${QT_VERSION_MAJOR}::Widgets
         QtColorWidgets
 )
+
+if (ENABLE_OCR AND TESSERACT_FOUND)
+    target_include_directories(flameshot PRIVATE ${TESSERACT_INCLUDE_DIRS})
+    target_link_libraries(flameshot ${TESSERACT_LIBRARIES})
+endif()
 if (UNIX)
 target_link_libraries(
         flameshot

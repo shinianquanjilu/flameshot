@@ -41,6 +41,11 @@ class UpdateNotificationWidget;
 #endif
 class UtilityPanel;
 class SidePanelWidget;
+class ColorAdjustPanel;
+class OcrResultDialog;
+class OcrWorker;
+class QThread;
+class QImage;
 
 class CaptureWidget : public QWidget
 {
@@ -93,6 +98,13 @@ private slots:
     void onGridSizeChanged(int size);
 
     void startColorGrab();
+
+    //! Open the image color adjustment panel.
+    void openColorPanel();
+    //! Apply a color-adjusted base image, keeping annotations intact.
+    void applyColorAdjustment(const QImage& image);
+    //! Open the OCR result dialog and run recognition on a background thread.
+    void openOcrDialog();
 
 public:
     void removeToolObject(int index = -1);
@@ -198,6 +210,10 @@ private:
     ButtonHandler* m_buttonHandler;
     UtilityPanel* m_panel;
     SidePanelWidget* m_sidePanel;
+    ColorAdjustPanel* m_colorPanel = nullptr;
+    OcrResultDialog* m_ocrDialog = nullptr;
+    QThread* m_ocrThread = nullptr;
+    OcrWorker* m_ocrWorker = nullptr;
     ColorPicker* m_colorPicker;
     ConfigHandler m_config;
     NotifierBox* m_notifierBox;

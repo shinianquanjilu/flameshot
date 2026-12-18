@@ -51,6 +51,9 @@ public:
         TYPE_INVERT = 22,
         TYPE_ACCEPT = 23,
         TYPE_CANCEL = 24,
+        TYPE_ERASER = 25,
+        TYPE_COLORADJUST = 26,
+        TYPE_OCR = 27,
     };
     Q_ENUM(Type);
 
@@ -80,7 +83,11 @@ public:
         // decrease tool size for all tools
         REQ_DECREASE_TOOL_SIZE,
         // Commit the active tool.
-        REQ_COMMIT_CURRENT_TOOL
+        REQ_COMMIT_CURRENT_TOOL,
+        // Open the image color adjustment panel.
+        REQ_OPEN_COLOR_PANEL,
+        // Open the offline OCR result dialog.
+        REQ_OPEN_OCR_DIALOG
     };
 
     explicit CaptureTool(QObject* parent = nullptr)

@@ -4,6 +4,8 @@
 #include "toolfactory.h"
 #include "tools/accept/accepttool.h"
 #include "tools/arrow/arrowtool.h"
+#include "tools/coloradjust/coloradjusttool.h"
+#include "tools/eraser/erasertool.h"
 #include "tools/circle/circletool.h"
 #include "tools/circlecount/circlecounttool.h"
 #include "tools/copy/copytool.h"
@@ -14,6 +16,7 @@
 #include "tools/invert/inverttool.h"
 #include "tools/launcher/applaunchertool.h"
 #include "tools/line/linetool.h"
+#include "tools/ocr/ocrtool.h"
 #include "tools/marker/markertool.h"
 #include "tools/move/movetool.h"
 #include "tools/pencil/penciltool.h"
@@ -66,6 +69,9 @@ CaptureTool* ToolFactory::CreateTool(CaptureTool::Type t, QObject* parent)
         if_TYPE_return_TOOL(TYPE_SIZEDECREASE, SizeDecreaseTool);
         if_TYPE_return_TOOL(TYPE_INVERT, InvertTool);
         if_TYPE_return_TOOL(TYPE_ACCEPT, AcceptTool);
+        if_TYPE_return_TOOL(TYPE_ERASER, EraserTool);
+        if_TYPE_return_TOOL(TYPE_COLORADJUST, ColorAdjustTool);
+        if_TYPE_return_TOOL(TYPE_OCR, OcrTool);
         default:
             return nullptr;
     }

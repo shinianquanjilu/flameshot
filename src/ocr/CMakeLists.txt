@@ -1,0 +1,10 @@
+target_sources(
+    flameshot
+    PRIVATE
+    ocrdocument.h
+    ocrpreprocessor.h
+    ocrpreprocessor.cpp
+    ocrlayoutanalyzer.h
+    ocrlayoutanalyzer.cpp
+    ocrworker.h
+    ocrworker.cpp)
