@@ -35,10 +35,10 @@ QString OcrLayoutAnalyzer::joinLine(const QVector<OcrWord>& words)
     for (int i = 0; i < words.size(); ++i) {
         const QString& text = words[i].text;
         if (i > 0) {
-            const QChar prev = words[i - 1].text.isEmpty()
-              ? QChar()
-              : words[i - 1].text.last();
-            const QChar cur = text.isEmpty() ? QChar() : text.first();
+            const QString& prevText = words[i - 1].text;
+            const QChar prev = prevText.isEmpty() ? QChar()
+                                                  : prevText.at(prevText.size() - 1);
+            const QChar cur = text.isEmpty() ? QChar() : text.at(0);
             if (isAsciiWordChar(prev) && isAsciiWordChar(cur)) {
                 line.append(QLatin1Char(' '));
             }

@@ -66,7 +66,7 @@ void EraserTool::process(QPainter& painter, const QPixmap& pixmap)
     painter.setBrush(QBrush(QColor(0, 0, 0, 255)));
     painter.setPen(Qt::NoPen);
     for (const QPoint& point : m_points) {
-        painter.drawEllipse(point, radius, radius);
+        painter.drawEllipse(QPointF(point), radius, radius);
     }
     painter.restore();
 }
