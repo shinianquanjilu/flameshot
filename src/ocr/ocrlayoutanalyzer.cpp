@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <QSet>
+#include <QStringList>
 #include <QtMath>
 
 namespace

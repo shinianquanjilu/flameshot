@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <QMetaType>
 #include <QRect>
 #include <QString>
 #include <QVector>
