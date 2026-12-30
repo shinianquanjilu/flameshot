@@ -67,10 +67,8 @@ void OcrWorker::recognize(const QImage& image)
 
     tesseract::ResultIterator* it = api.GetIterator();
     if (it != nullptr) {
-        for (it->Begin(); it->At(tesseract::RIL_WORD);
-             it->Next(tesseract::RIL_WORD)) {
-            char* utf8Word = nullptr;
-            it->GetUTF8Text(tesseract::RIL_WORD, &utf8Word);
+        do {
+            char* utf8Word = it->GetUTF8Text(tesseract::RIL_WORD);
             if (utf8Word == nullptr) {
                 continue;
             }
@@ -99,7 +97,7 @@ void OcrWorker::recognize(const QImage& image)
 
             confidenceSum += conf;
             ++confidenceCount;
-        }
+        } while (it->Next(tesseract::RIL_WORD));
     }
     api.End();
 
