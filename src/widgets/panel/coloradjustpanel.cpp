@@ -17,6 +17,9 @@ namespace
 constexpr int kSliderMin = -100;
 constexpr int kSliderMax = 100;
 constexpr int kPreviewMaxWidth = 160;
+// Cap the working size for the on-panel preview so dragging a slider on a
+// large capture does not run a full-resolution pixel pass on every change.
+constexpr int kPreviewLongEdge = 480;
 }
 
 ColorAdjustPanel::ColorAdjustPanel(const QPixmap& base, QWidget* parent)
@@ -151,7 +154,12 @@ void ColorAdjustPanel::refreshPreview()
     if (m_base.isNull()) {
         return;
     }
-    QImage preview = ColorAdjuster::apply(m_base, params());
+    QImage base = m_base;
+    if (base.width() > kPreviewLongEdge || base.height() > kPreviewLongEdge) {
+        base = base.scaled(kPreviewLongEdge, kPreviewLongEdge,
+                           Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    }
+    QImage preview = ColorAdjuster::apply(base, params());
     QPixmap pix = QPixmap::fromImage(preview).scaled(
         kPreviewMaxWidth, kPreviewMaxWidth, Qt::KeepAspectRatio,
         Qt::SmoothTransformation);

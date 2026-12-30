@@ -5,6 +5,7 @@ target_sources(
         capturebutton.h
         capturetoolbutton.h
         capturewidget.h
+        coloradjustcommand.h
         colorpicker.h
         hovereventfilter.h
         overlaymessage.h
@@ -19,6 +20,7 @@ target_sources(
         capturebutton.cpp
         capturetoolbutton.cpp
         capturewidget.cpp
+        coloradjustcommand.cpp
         colorpicker.cpp
         hovereventfilter.cpp
         overlaymessage.cpp

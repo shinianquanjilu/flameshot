@@ -107,6 +107,8 @@ private slots:
     void onColorParamsChanged(const ColorParams& params);
     //! Apply a color-adjusted base image, keeping annotations intact.
     void applyColorAdjustment(const QImage& image);
+    //! Restore the base screenshot during undo/redo of a committed adjustment.
+    void restoreBaseImage(const QPixmap& pixmap);
     //! Open the OCR result dialog and run recognition on a background thread.
     void openOcrDialog();
 
@@ -222,6 +224,7 @@ private:
     OcrResultDialog* m_ocrDialog = nullptr;
     QThread* m_ocrThread = nullptr;
     OcrWorker* m_ocrWorker = nullptr;
+    bool m_ocrBusy = false;
     ColorPicker* m_colorPicker;
     ConfigHandler m_config;
     NotifierBox* m_notifierBox;

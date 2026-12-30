@@ -22,8 +22,14 @@ void OcrWorker::setOptions(const OcrOptions& options)
     m_options = options;
 }
 
+void OcrWorker::requestCancel()
+{
+    m_cancelRequested.store(true);
+}
+
 void OcrWorker::recognize(const QImage& image)
 {
+    m_cancelRequested.store(false);
     if (image.isNull()) {
         emit failed(tr("The capture image is empty."));
         return;
@@ -37,6 +43,11 @@ void OcrWorker::recognize(const QImage& image)
     double scaleFactor = 1.0;
     const QImage prepared =
       OcrPreprocessor::prepare(image, options, scaleFactor);
+
+    if (m_cancelRequested.load()) {
+        emit failed(tr("OCR cancelled."));
+        return;
+    }
 
     tesseract::TessBaseAPI api;
     const QString lang = options.language;
@@ -58,6 +69,12 @@ void OcrWorker::recognize(const QImage& image)
     if (api.Recognize(nullptr) != 0) {
         api.End();
         emit failed(tr("Text recognition timed out or failed."));
+        return;
+    }
+
+    if (m_cancelRequested.load()) {
+        api.End();
+        emit failed(tr("OCR cancelled."));
         return;
     }
 

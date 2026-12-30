@@ -5,6 +5,8 @@
 
 #include "ocr/ocrdocument.h"
 
+#include <atomic>
+
 #include <QImage>
 #include <QObject>
 
@@ -27,6 +29,8 @@ public:
 public slots:
     //! Recognize text in \p image using the configured options.
     void recognize(const QImage& image);
+    //! Request the in-flight recognition to stop at the next checkpoint.
+    void requestCancel();
 
 signals:
     //! Emitted on success with the reconstructed document.
@@ -36,4 +40,5 @@ signals:
 
 private:
     OcrOptions m_options;
+    std::atomic<bool> m_cancelRequested{false};
 };

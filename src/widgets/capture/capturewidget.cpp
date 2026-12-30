@@ -21,6 +21,7 @@
 #include "utils/screenshotsaver.h"
 #include "widgets/capture/colorpicker.h"
 #include "widgets/capture/hovereventfilter.h"
+#include "widgets/capture/coloradjustcommand.h"
 #include "widgets/capture/modificationcommand.h"
 #include "widgets/capture/notifierbox.h"
 #include "widgets/capture/overlaymessage.h"
@@ -512,14 +513,23 @@ void CaptureWidget::applyColorAdjustment(const QImage& image)
     if (image.isNull()) {
         return;
     }
-    // Color adjustment only replaces the base image; committed annotation
-    // tools are replayed on top so they are preserved.
-    m_context.origScreenshot = QPixmap::fromImage(image);
+    // Snapshot the base before the adjustment so the change can be undone.
+    const QPixmap before = m_context.origScreenshot;
+    const QPixmap after = QPixmap::fromImage(image);
+    // Pushing the command also invokes redo(), which sets the new base.
+    m_undoStack.push(new ColorAdjustCommand(this, before, after));
     // Keep the panel's reference base in sync so a second Apply recomputes
     // from the latest adjusted image instead of the original screenshot.
     if (m_colorPanel) {
         m_colorPanel->setBaseImage(image);
     }
+    drawToolsData();
+    update();
+}
+
+void CaptureWidget::restoreBaseImage(const QPixmap& pixmap)
+{
+    m_context.origScreenshot = pixmap;
     drawToolsData();
     update();
 }
@@ -546,12 +556,14 @@ void CaptureWidget::openOcrDialog()
                 &QObject::deleteLater);
         connect(m_ocrWorker, &OcrWorker::finished, this,
                 [this](const OcrDocument& document) {
+                    m_ocrBusy = false;
                     if (m_ocrDialog) {
                         m_ocrDialog->setDocument(document);
                     }
                 });
         connect(m_ocrWorker, &OcrWorker::failed, this,
                 [this](const QString& error) {
+                    m_ocrBusy = false;
                     if (m_ocrDialog) {
                         m_ocrDialog->setError(error);
                     }
@@ -559,6 +571,13 @@ void CaptureWidget::openOcrDialog()
         m_ocrThread->start();
     }
 
+    // A recognition is already in flight: do not queue another one.
+    if (m_ocrBusy) {
+        m_ocrDialog->raise();
+        return;
+    }
+
+    m_ocrBusy = true;
     m_ocrDialog->setBusy(true);
     m_ocrDialog->show();
     m_ocrDialog->raise();
