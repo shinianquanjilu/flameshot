@@ -20,8 +20,12 @@ class OcrWorker : public QObject
 public:
     explicit OcrWorker(QObject* parent = nullptr);
 
+    //! Override the recognition options (language, PSM, preprocessing, max side).
+    //! When not called, sensible defaults are used.
+    void setOptions(const OcrOptions& options);
+
 public slots:
-    //! Recognize text in \p image using the default options.
+    //! Recognize text in \p image using the configured options.
     void recognize(const QImage& image);
 
 signals:
@@ -29,4 +33,7 @@ signals:
     void finished(OcrDocument document);
     //! Emitted on failure with a short, user-facing reason.
     void failed(QString error);
+
+private:
+    OcrOptions m_options;
 };

@@ -7,9 +7,11 @@
 
 //! Eraser tool.
 //!
-//! Erases annotation strokes on the working surface using a DestinationOut
-//! composition. The untouched base screenshot is kept in
-//! CaptureContext::origScreenshot and is never overwritten by this tool.
+//! Removes committed annotation strokes whose area intersects the eraser
+//! stroke. Unlike a DestinationOut paint operation, it never punches holes
+//! into the base screenshot: the original pixels are kept in
+//! CaptureContext::origScreenshot and are restored by replaying the remaining
+//! annotations on top. The eraser stroke itself is not kept on the canvas.
 //! The eraser diameter follows the shared tool size (1..100 px).
 class EraserTool : public AbstractPathTool
 {
@@ -26,6 +28,9 @@ public:
     void process(QPainter& painter, const QPixmap& pixmap) override;
     void paintMousePreview(QPainter& painter,
                            const CaptureContext& context) override;
+
+    //! Region covered by the eraser stroke, expanded by the brush radius.
+    QRect eraseRect() const;
 
 protected:
     CaptureTool::Type type() const override;

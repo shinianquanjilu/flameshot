@@ -41,16 +41,19 @@ QImage ColorAdjuster::apply(const QImage& source, const ColorParams& p)
         return source.copy();
     }
 
-    QImage out = source.convertToFormat(QImage::Format_RGBA8888);
+    // ARGB32 stores pixels as packed QRgb (0xAARRGGBB), so reading/writing
+    // through QRgb* scanlines matches qRed/qGreen/qBlue/qAlpha. RGBA8888 must
+    // NOT be accessed this way because its byte order differs from QRgb.
+    QImage out = source.convertToFormat(QImage::Format_ARGB32);
     const QVector<int> lut = buildBrightnessContrastLUT(p);
 
     // Saturation factor: 0 -> fully desaturated, 1 -> unchanged.
     const double s = 1.0 + p.saturation / 100.0;
-    // Temperature gain on red / blue channels.
+    // Temperature is normalized to [-1, 1] before scaling the channel gain.
+    // Positive (warm) raises red and lowers blue; negative (cold) the reverse.
     const double t = p.temperature / 100.0;
-    const double redGain = 1.0 + 0.12 * p.temperature;
-    const double blueGain = 1.0 - 0.12 * p.temperature;
-    Q_UNUSED(t)
+    const double redGain = 1.0 + 0.12 * t;
+    const double blueGain = 1.0 - 0.12 * t;
 
     const int width = out.width();
     const int height = out.height();
@@ -58,13 +61,13 @@ QImage ColorAdjuster::apply(const QImage& source, const ColorParams& p)
     for (int y = 0; y < height; ++y) {
         auto* line = reinterpret_cast<QRgb*>(out.scanLine(y));
         for (int x = 0; x < width; ++x) {
-            QRgb px = line[x];
+            const QRgb px = line[x];
             int r = lut[qRed(px)];
             int g = lut[qGreen(px)];
             int b = lut[qBlue(px)];
             const int a = qAlpha(px);
 
-            // Desaturate toward the BT.601 luminance.
+            // Desaturate toward the BT.601 luminance (R, G, B weights).
             const double gray = 0.299 * r + 0.587 * g + 0.114 * b;
             r = static_cast<int>(gray + (r - gray) * s);
             g = static_cast<int>(gray + (g - gray) * s);

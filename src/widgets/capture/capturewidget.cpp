@@ -15,6 +15,7 @@
 #include "core/flameshot.h"
 #include "core/qguiappcurrentscreen.h"
 #include "tools/copy/copytool.h"
+#include "tools/eraser/erasertool.h"
 #include "utils/abstractlogger.h"
 #include "utils/screengrabber.h"
 #include "utils/screenshotsaver.h"
@@ -473,6 +474,10 @@ void CaptureWidget::openColorPanel()
     if (!m_colorPanel) {
         m_colorPanel = new ColorAdjustPanel(m_context.origScreenshot, this);
         connect(m_colorPanel,
+                &ColorAdjustPanel::paramsChanged,
+                this,
+                &CaptureWidget::onColorParamsChanged);
+        connect(m_colorPanel,
                 &ColorAdjustPanel::applyRequested,
                 this,
                 &CaptureWidget::applyColorAdjustment);
@@ -489,6 +494,19 @@ void CaptureWidget::openColorPanel()
     m_colorPanel->raise();
 }
 
+void CaptureWidget::onColorParamsChanged(const ColorParams& params)
+{
+    if (!m_colorPanel) {
+        return;
+    }
+    // Live preview: adjust the current base, then replay committed annotations
+    // on top. The base image is not committed until Apply/Close.
+    const QImage adjusted =
+      ColorAdjuster::apply(m_context.origScreenshot.toImage(), params);
+    m_context.screenshot = replayToolsOnto(QPixmap::fromImage(adjusted));
+    update();
+}
+
 void CaptureWidget::applyColorAdjustment(const QImage& image)
 {
     if (image.isNull()) {
@@ -497,6 +515,11 @@ void CaptureWidget::applyColorAdjustment(const QImage& image)
     // Color adjustment only replaces the base image; committed annotation
     // tools are replayed on top so they are preserved.
     m_context.origScreenshot = QPixmap::fromImage(image);
+    // Keep the panel's reference base in sync so a second Apply recomputes
+    // from the latest adjusted image instead of the original screenshot.
+    if (m_colorPanel) {
+        m_colorPanel->setBaseImage(image);
+    }
     drawToolsData();
     update();
 }
@@ -509,6 +532,14 @@ void CaptureWidget::openOcrDialog()
         m_ocrDialog = new OcrResultDialog(this);
         m_ocrThread = new QThread(this);
         m_ocrWorker = new OcrWorker();
+
+        OcrOptions options;
+        options.language = m_config.ocrLanguage();
+        options.psm = m_config.ocrPsm();
+        options.preprocess = m_config.ocrPreprocess();
+        options.maxSide = m_config.ocrMaxSide();
+        m_ocrWorker->setOptions(options);
+
         m_ocrWorker->moveToThread(m_ocrThread);
 
         connect(m_ocrThread, &QThread::finished, m_ocrWorker,
@@ -1924,14 +1955,34 @@ void CaptureWidget::pushToolToStack()
         m_panel->blockSignals(true);
 
         m_captureToolObjectsBackup = m_captureToolObjects;
-        m_captureToolObjects.append(m_activeTool);
+
+        if (m_activeTool->type() == CaptureTool::TYPE_ERASER) {
+            // Object-level eraser: drop the annotations intersecting the stroke
+            // instead of painting over the composite. The eraser itself is not
+            // retained, so the base screenshot stays intact.
+            auto* eraser = qobject_cast<EraserTool*>(m_activeTool.data());
+            eraseIntersecting(eraser ? eraser->eraseRect() : QRect());
+        } else {
+            m_captureToolObjects.append(m_activeTool);
+        }
+
         pushObjectsStateToUndoStack();
         releaseActiveTool();
         drawToolsData();
         updateLayersPanel();
 
-        // restore signal connection for updating layer
+        // restore signal connection for the panel
         m_panel->blockSignals(false);
+    }
+}
+
+void CaptureWidget::eraseIntersecting(const QRect& region)
+{
+    for (int i = m_captureToolObjects.size() - 1; i >= 0; --i) {
+        const QPointer<CaptureTool> tool = m_captureToolObjects.at(i);
+        if (tool && tool->boundingRect().intersects(region)) {
+            m_captureToolObjects.removeAt(i);
+        }
     }
 }
 
@@ -1939,9 +1990,8 @@ void CaptureWidget::drawToolsData(bool drawSelection)
 {
     // TODO refactor this for performance. The objects should not all be updated
     // at once every time
-    QPixmap pixmapItem = m_context.origScreenshot;
+    QPixmap pixmapItem = replayToolsOnto(m_context.origScreenshot);
     for (const auto& toolItem : m_captureToolObjects.captureToolObjects()) {
-        processPixmapWithTool(&pixmapItem, toolItem);
         update(paddedUpdateRect(toolItem->boundingRect()));
     }
 
@@ -1949,6 +1999,15 @@ void CaptureWidget::drawToolsData(bool drawSelection)
     if (drawSelection) {
         drawObjectSelection();
     }
+}
+
+QPixmap CaptureWidget::replayToolsOnto(const QPixmap& base)
+{
+    QPixmap out = base;
+    for (const auto& toolItem : m_captureToolObjects.captureToolObjects()) {
+        processPixmapWithTool(&out, toolItem);
+    }
+    return out;
 }
 
 void CaptureWidget::drawObjectSelection()

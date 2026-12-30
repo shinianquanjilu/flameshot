@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include "color/coloradjuster.h"
 #include "tools/capturecontext.h"
 #include "tools/capturetool.h"
 #include "utils/confighandler.h"
@@ -101,6 +102,9 @@ private slots:
 
     //! Open the image color adjustment panel.
     void openColorPanel();
+    //! Render a live color-adjusted composite on the main canvas while a
+    //! slider is dragged; does not commit the base image.
+    void onColorParamsChanged(const ColorParams& params);
     //! Apply a color-adjusted base image, keeping annotations intact.
     void applyColorAdjustment(const QImage& image);
     //! Open the OCR result dialog and run recognition on a background thread.
@@ -164,6 +168,10 @@ private:
     void drawObjectSelection();
 
     void processPixmapWithTool(QPixmap* pixmap, CaptureTool* tool);
+    //! Replay all committed annotation tools onto \p base and return the composite.
+    QPixmap replayToolsOnto(const QPixmap& base);
+    //! Remove committed annotation objects whose area intersects \p region.
+    void eraseIntersecting(const QRect& region);
 
     CaptureTool* activeButtonTool() const;
     CaptureTool::Type activeButtonToolType() const;

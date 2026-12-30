@@ -55,6 +55,7 @@ OcrResultDialog::OcrResultDialog(QWidget* parent)
 void OcrResultDialog::setBusy(bool busy, const QString& message)
 {
     m_busy = busy;
+    m_textEdit->setReadOnly(busy);
     if (busy) {
         m_textEdit->setPlainText(message.isEmpty() ? tr("Recognizing…")
                                                    : message);
@@ -68,6 +69,7 @@ void OcrResultDialog::setDocument(const OcrDocument& document)
 {
     m_document = document;
     m_busy = false;
+    m_textEdit->setReadOnly(false);
 
     if (document.isEmpty()) {
         m_textEdit->clear();
@@ -98,6 +100,7 @@ void OcrResultDialog::setDocument(const OcrDocument& document)
 void OcrResultDialog::setError(const QString& message)
 {
     m_busy = false;
+    m_textEdit->setReadOnly(false);
     m_textEdit->clear();
     m_statusLabel->setText(message);
     m_statsLabel->clear();

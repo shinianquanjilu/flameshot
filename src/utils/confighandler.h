@@ -161,6 +161,12 @@ public:
                          bool)
 #endif
 
+    // Offline OCR options (read from the config file)
+    CONFIG_GETTER(ocrLanguage, QString)
+    CONFIG_GETTER(ocrPsm, int)
+    CONFIG_GETTER(ocrPreprocess, bool)
+    CONFIG_GETTER(ocrMaxSide, int)
+
     // SPECIAL CASES
     bool startupLaunch();
     void setStartupLaunch(const bool);

@@ -15,9 +15,10 @@ class QPushButton;
 //! Floating side panel for the image color adjustment feature.
 //!
 //! Offers four sliders (brightness, contrast, saturation, color temperature)
-//! in the range [-100, 100], a reset action and an apply action. Live
-//! preview uses a downsampled copy; the full-resolution result is only
-//! produced when the user confirms the adjustment.
+//! in the range [-100, 100], a reset action and an apply action. While the
+//! user drags a slider, \ref paramsChanged carries the current parameters so
+//! the main canvas can render a live preview. The full-resolution result is
+//! committed on Apply or when the panel is closed.
 class ColorAdjustPanel : public QWidget
 {
     Q_OBJECT
@@ -26,10 +27,15 @@ public:
 
     ColorParams params() const;
 
+    //! Refresh the base image the adjustments are computed from. Called after
+    //! an adjustment is committed so a second Apply does not revert to the
+    //! original screenshot.
+    void setBaseImage(const QImage& base);
+
 signals:
     //! Emitted while the user drags a slider, for live preview refresh.
     void paramsChanged(const ColorParams& params);
-    //! Emitted on Apply, carrying the full-resolution adjusted image.
+    //! Emitted on Apply (or on close) carrying the full-resolution adjusted image.
     void applyRequested(const QImage& image);
     //! Emitted when the panel is closed.
     void panelClosed();
@@ -37,6 +43,7 @@ signals:
 private slots:
     void onSliderChanged();
     void onReset();
+    void onClose();
 
 private:
     void addParamRow(const QString& title,

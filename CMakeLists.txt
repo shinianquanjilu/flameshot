@@ -151,6 +151,8 @@ if(WIN32 OR APPLE)
 endif()
 
 add_subdirectory(src)
+enable_testing()
+add_subdirectory(tests)
 
 # CPack
 set(CPACK_PACKAGE_VENDOR "flameshot-org")

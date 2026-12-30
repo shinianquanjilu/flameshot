@@ -39,36 +39,22 @@ CaptureTool* EraserTool::copy(QObject* parent)
 
 void EraserTool::process(QPainter& painter, const QPixmap& pixmap)
 {
+    // The eraser does not paint onto the composite pixmap. Its effect is applied
+    // at release time by removing the intersecting committed annotation
+    // objects, which keeps the base screenshot pixels intact.
+    Q_UNUSED(painter)
     Q_UNUSED(pixmap)
-    if (m_points.size() < 2) {
-        return;
-    }
+}
 
-    painter.save();
-    // Erase the destination pixels covered by the stroke, keeping the base
-    // screenshot untouched.
-    painter.setCompositionMode(QPainter::CompositionMode_DestinationOut);
-    painter.setRenderHint(QPainter::Antialiasing, false);
-
-    QPen eraserPen;
-    eraserPen.setWidth(size());
-    eraserPen.setCapStyle(Qt::RoundCap);
-    eraserPen.setJoinStyle(Qt::RoundJoin);
-    eraserPen.setColor(QColor(0, 0, 0, 255));
-    painter.setPen(eraserPen);
-    painter.setBrush(Qt::NoBrush);
-
-    painter.drawPolyline(m_points.data(), m_points.size());
-
-    // Stamp round dots at every sampled point so fast movements do not leave
-    // gaps between segments.
+QRect EraserTool::eraseRect() const
+{
     const qreal radius = size() / 2.0;
-    painter.setBrush(QBrush(QColor(0, 0, 0, 255)));
-    painter.setPen(Qt::NoPen);
-    for (const QPoint& point : m_points) {
-        painter.drawEllipse(QPointF(point), radius, radius);
-    }
-    painter.restore();
+    QRect rect = boundingRect();
+    rect = rect.adjusted(-static_cast<int>(radius),
+                         -static_cast<int>(radius),
+                         static_cast<int>(radius),
+                         static_cast<int>(radius));
+    return rect;
 }
 
 void EraserTool::paintMousePreview(QPainter& painter,

@@ -6,6 +6,7 @@
 #include <QFont>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QList>
 #include <QPixmap>
 #include <QPushButton>
 #include <QSlider>
@@ -64,12 +65,10 @@ ColorAdjustPanel::ColorAdjustPanel(const QPixmap& base, QWidget* parent)
     mainLayout->addLayout(buttonRow);
 
     connect(m_applyButton, &QPushButton::clicked, this, [this]() {
-        const QImage adjusted = ColorAdjuster::apply(m_base, params());
-        emit applyRequested(adjusted);
+        emit applyRequested(ColorAdjuster::apply(m_base, params()));
     });
     connect(m_resetButton, &QPushButton::clicked, this, &ColorAdjustPanel::onReset);
-    connect(m_closeButton, &QPushButton::clicked, this,
-            &ColorAdjustPanel::panelClosed);
+    connect(m_closeButton, &QPushButton::clicked, this, &ColorAdjustPanel::onClose);
 
     refreshPreview();
 }
@@ -104,6 +103,12 @@ ColorParams ColorAdjustPanel::params() const
     return p;
 }
 
+void ColorAdjustPanel::setBaseImage(const QImage& base)
+{
+    m_base = base;
+    refreshPreview();
+}
+
 void ColorAdjustPanel::onSliderChanged()
 {
     m_brightnessValue->setText(QString::number(m_brightnessSlider->value()));
@@ -116,10 +121,29 @@ void ColorAdjustPanel::onSliderChanged()
 
 void ColorAdjustPanel::onReset()
 {
-    m_brightnessSlider->setValue(0);
-    m_contrastSlider->setValue(0);
-    m_saturationSlider->setValue(0);
-    m_temperatureSlider->setValue(0);
+    // Block slider signals while resetting so a single identity state is emitted.
+    const QList<QSlider*> sliders = { m_brightnessSlider, m_contrastSlider,
+                                      m_saturationSlider, m_temperatureSlider };
+    const QList<QLabel*> valueLabels = { m_brightnessValue, m_contrastValue,
+                                         m_saturationValue, m_temperatureValue };
+    for (QSlider* slider : sliders) {
+        slider->blockSignals(true);
+        slider->setValue(0);
+        slider->blockSignals(false);
+    }
+    for (QLabel* label : valueLabels) {
+        label->setText(QStringLiteral("0"));
+    }
+    refreshPreview();
+    emit paramsChanged(params());
+}
+
+void ColorAdjustPanel::onClose()
+{
+    // Commit the current adjustment before closing so the result is kept as
+    // the new base image instead of being discarded.
+    emit applyRequested(ColorAdjuster::apply(m_base, params()));
+    emit panelClosed();
 }
 
 void ColorAdjustPanel::refreshPreview()

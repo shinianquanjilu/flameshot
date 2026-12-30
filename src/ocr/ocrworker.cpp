@@ -17,6 +17,11 @@ OcrWorker::OcrWorker(QObject* parent)
   : QObject(parent)
 {}
 
+void OcrWorker::setOptions(const OcrOptions& options)
+{
+    m_options = options;
+}
+
 void OcrWorker::recognize(const QImage& image)
 {
     if (image.isNull()) {
@@ -25,7 +30,7 @@ void OcrWorker::recognize(const QImage& image)
     }
 
 #ifdef ENABLE_OCR
-    const OcrOptions options;
+    const OcrOptions options = m_options;
     QElapsedTimer timer;
     timer.start();
 

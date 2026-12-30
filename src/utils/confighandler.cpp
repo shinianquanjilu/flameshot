@@ -139,6 +139,11 @@ static QMap<class QString, QSharedPointer<ValueHandler>>
     OPTION("reverseArrow"                ,Bool               ( false         )),
     OPTION("arrowStyle"                  ,BoundedInt         ( 0, 1, 0       )),
     OPTION("insecurePixelate"            ,Bool               ( false         )),
+    // Offline OCR options
+    OPTION("ocrLanguage"                ,String             ( "chi_sim+eng"  )),
+    OPTION("ocrPsm"                     ,BoundedInt         ( 0, 13, 3       )),
+    OPTION("ocrPreprocess"              ,Bool               ( true          )),
+    OPTION("ocrMaxSide"                 ,LowerBoundedInt    ( 64, 2560      )),
 #if defined(Q_OS_WIN)
     // Not visible on settings dialog
     OPTION("ignorePrntScrForcesSnipping" ,Bool               ( false         )),
