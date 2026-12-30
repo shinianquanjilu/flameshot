@@ -2,7 +2,7 @@
 # Qt6::Gui and the pure module sources, so they do not need a display or a
 # QGuiApplication.
 
-find_package(Qt6 REQUIRED COMPONENTS Gui)
+find_package(Qt6 REQUIRED COMPONENTS Gui Widgets)
 
 add_executable(test_coloradjuster
     test_coloradjuster.cpp
@@ -34,6 +34,6 @@ add_executable(test_eraser
 
 set_target_properties(test_eraser PROPERTIES AUTOMOC ON)
 target_include_directories(test_eraser PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(test_eraser PRIVATE Qt6::Gui)
+target_link_libraries(test_eraser PRIVATE Qt6::Gui Qt6::Widgets)
 
 add_test(NAME eraser COMMAND test_eraser)
