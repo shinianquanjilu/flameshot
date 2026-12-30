@@ -29,6 +29,9 @@ add_executable(test_eraser
     test_eraser.cpp
     ${CMAKE_SOURCE_DIR}/src/tools/eraser/erasertool.cpp
     ${CMAKE_SOURCE_DIR}/src/tools/abstractpathtool.cpp
+    ${CMAKE_SOURCE_DIR}/src/tools/capturetool.h
+    ${CMAKE_SOURCE_DIR}/src/tools/capturecontext.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/capturerequest.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/colorutils.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/pathinfo.cpp)
 
