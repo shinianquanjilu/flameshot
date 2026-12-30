@@ -32,9 +32,11 @@ OcrResultDialog::OcrResultDialog(QWidget* parent)
     auto* buttonRow = new QHBoxLayout;
     m_copySelectionButton = new QPushButton(tr("Copy Selection"), this);
     m_copyAllButton = new QPushButton(tr("Copy All"), this);
+    m_cancelButton = new QPushButton(tr("Cancel"), this);
     m_closeButton = new QPushButton(tr("Close"), this);
     buttonRow->addWidget(m_copySelectionButton);
     buttonRow->addWidget(m_copyAllButton);
+    buttonRow->addWidget(m_cancelButton);
     buttonRow->addStretch();
     buttonRow->addWidget(m_closeButton);
     mainLayout->addLayout(buttonRow);
@@ -44,6 +46,8 @@ OcrResultDialog::OcrResultDialog(QWidget* parent)
     connect(m_copySelectionButton, &QPushButton::clicked, this,
             &OcrResultDialog::copySelection);
     connect(m_closeButton, &QPushButton::clicked, this, &QDialog::close);
+    connect(m_cancelButton, &QPushButton::clicked, this,
+            [this]() { emit cancelRequested(); });
     connect(m_textEdit, &QPlainTextEdit::copyAvailable, this,
             [this](bool available) {
                 m_copySelectionButton->setEnabled(available && !m_busy);
@@ -132,4 +136,5 @@ void OcrResultDialog::refreshButtons()
     m_copyAllButton->setEnabled(!m_busy && !m_textEdit->toPlainText().isEmpty());
     m_copySelectionButton->setEnabled(
       !m_busy && m_textEdit->textCursor().hasSelection());
+    m_cancelButton->setEnabled(m_busy);
 }

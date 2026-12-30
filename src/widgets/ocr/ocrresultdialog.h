@@ -28,6 +28,10 @@ public:
     //! Show an error / unavailable state.
     void setError(const QString& message);
 
+signals:
+    //! Emitted when the user requests the in-flight recognition to stop.
+    void cancelRequested();
+
 private slots:
     void copyAll();
     void copySelection();
@@ -40,6 +44,7 @@ private:
     QLabel* m_statsLabel;
     QPushButton* m_copyAllButton;
     QPushButton* m_copySelectionButton;
+    QPushButton* m_cancelButton;
     QPushButton* m_closeButton;
     OcrDocument m_document;
     bool m_busy = false;

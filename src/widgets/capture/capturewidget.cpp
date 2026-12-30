@@ -568,6 +568,8 @@ void CaptureWidget::openOcrDialog()
                         m_ocrDialog->setError(error);
                     }
                 });
+        connect(m_ocrDialog, &OcrResultDialog::cancelRequested, m_ocrWorker,
+                &OcrWorker::requestCancel);
         m_ocrThread->start();
     }
 
