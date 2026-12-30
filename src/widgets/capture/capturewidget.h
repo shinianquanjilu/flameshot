@@ -47,10 +47,13 @@ class OcrResultDialog;
 class OcrWorker;
 class QThread;
 class QImage;
+class ColorAdjustCommand;
 
 class CaptureWidget : public QWidget
 {
     Q_OBJECT
+
+    friend class ColorAdjustCommand;
 
 public:
     explicit CaptureWidget(const CaptureRequest& req,
