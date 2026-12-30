@@ -34,6 +34,7 @@ add_executable(test_eraser
 
 set_target_properties(test_eraser PROPERTIES AUTOMOC ON)
 target_include_directories(test_eraser PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_definitions(test_eraser PRIVATE APP_PREFIX="/usr")
 target_link_libraries(test_eraser PRIVATE Qt6::Gui Qt6::Widgets)
 
 add_test(NAME eraser COMMAND test_eraser)
